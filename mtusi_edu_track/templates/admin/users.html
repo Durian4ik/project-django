@@ -1,0 +1,366 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Управление пользователями{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="mb-0" style="color: var(--mtusi-purple-dark);">
+            <i class="fas fa-users-cog me-2"></i>Управление пользователями
+        </h3>
+        <button class="btn btn-mtusi" data-bs-toggle="modal" data-bs-target="#addUserModal">
+            <i class="fas fa-plus me-2"></i>Добавить пользователя
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ФИО</th>
+                            <th>Email</th>
+                            <th>Роль</th>
+                            <th>Группа</th>
+                            <th>Дата регистрации</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>{{ u.full_name }}</td>
+                            <td>{{ u.email }}</td>
+                            <td>
+                                {% if u.role == 'admin' %}
+                                <span class="badge badge-danger">Админ</span>
+                                {% elif u.role == 'teacher' %}
+                                <span class="badge badge-warning">Учитель</span>
+                                {% else %}
+                                <span class="badge-mtusi">Студент</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ u.group.group_name|default:"—" }}</td>
+                            <td>{{ u.created_at|date:"d.m.Y" }}</td>
+                            <td>
+                                {% if u.user_id != user.user_id %}
+                                <button class="btn btn-sm btn-outline-primary edit-user-btn"
+                                        data-user-id="{{ u.user_id }}"
+                                        data-full-name="{{ u.full_name }}"
+                                        data-email="{{ u.email }}"
+                                        data-role="{{ u.role }}"
+                                        data-group-id="{{ u.group.group_id|default:'' }}"
+                                        title="Редактировать">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-warning reset-password-btn"
+                                        data-user-id="{{ u.user_id }}"
+                                        title="Сбросить пароль">
+                                    <i class="fas fa-key"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger delete-user-btn"
+                                        data-user-id="{{ u.user_id }}"
+                                        data-user-name="{{ u.full_name }}"
+                                        title="Удалить">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка: Добавить пользователя -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #372579 0%, #2A1A5E 100%); color: white;">
+                <h5 class="modal-title"><i class="fas fa-user-plus me-2"></i>Добавить пользователя</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">ФИО</label>
+                    <input type="text" class="form-control" id="newFullName" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="newEmail" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Пароль</label>
+                    <input type="text" class="form-control" id="newPassword" value="hash123" required>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Роль</label>
+                        <select class="form-select" id="newRole">
+                            <option value="student">Студент</option>
+                            <option value="teacher">Преподаватель</option>
+                            <option value="admin">Администратор</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Группа</label>
+                        <select class="form-select" id="newGroup">
+                            <option value="">—</option>
+                            {% for g in groups %}
+                            <option value="{{ g.group_id }}">{{ g.group_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-mtusi" id="createUserBtn">
+                    <i class="fas fa-save me-1"></i>Создать
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка: Редактировать пользователя -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #372579 0%, #2A1A5E 100%); color: white;">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Редактировать пользователя</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editUserId">
+                <div class="mb-3">
+                    <label class="form-label">ФИО</label>
+                    <input type="text" class="form-control" id="editFullName" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="editEmail" required>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Роль</label>
+                        <select class="form-select" id="editRole">
+                            <option value="student">Студент</option>
+                            <option value="teacher">Преподаватель</option>
+                            <option value="admin">Администратор</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Группа</label>
+                        <select class="form-select" id="editGroup">
+                            <option value="">—</option>
+                            {% for g in groups %}
+                            <option value="{{ g.group_id }}">{{ g.group_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-mtusi" id="updateUserBtn">
+                    <i class="fas fa-save me-1"></i>Сохранить
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка: Подтверждение сброса пароля -->
+<div class="modal fade" id="confirmResetModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header" style="background: #F39C12; color: white;">
+                <h6 class="modal-title"><i class="fas fa-key me-2"></i>Сброс пароля</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-3">
+                <i class="fas fa-key mb-2" style="font-size: 2rem; color: #F39C12;"></i>
+                <p class="mb-0" id="confirmResetMessage"></p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-warning btn-sm" id="confirmResetBtn">Сбросить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка: Подтверждение удаления -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header" style="background: #E74C3C; color: white;">
+                <h6 class="modal-title"><i class="fas fa-trash me-2"></i>Удаление</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-3">
+                <i class="fas fa-trash mb-2" style="font-size: 2rem; color: #E74C3C;"></i>
+                <p class="mb-0" id="confirmDeleteMessage"></p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn">Удалить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Создание пользователя
+    document.getElementById('createUserBtn').addEventListener('click', function() {
+        const data = {
+            full_name: document.getElementById('newFullName').value,
+            email: document.getElementById('newEmail').value,
+            password: document.getElementById('newPassword').value,
+            role: document.getElementById('newRole').value,
+            group_id: document.getElementById('newGroup').value || null
+        };
+
+        fetch('/api/admin/user/create/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(data)
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                location.reload();
+            } else {
+                showToast(d.error, 'danger');
+            }
+        });
+    });
+
+    // Открытие модалки редактирования
+    document.querySelectorAll('.edit-user-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('editUserId').value = this.dataset.userId;
+            document.getElementById('editFullName').value = this.dataset.fullName;
+            document.getElementById('editEmail').value = this.dataset.email;
+            document.getElementById('editRole').value = this.dataset.role;
+            document.getElementById('editGroup').value = this.dataset.groupId;
+
+            new bootstrap.Modal(document.getElementById('editUserModal')).show();
+        });
+    });
+
+    // Сохранение изменений
+    document.getElementById('updateUserBtn').addEventListener('click', function() {
+        const id = document.getElementById('editUserId').value;
+        const data = {
+            full_name: document.getElementById('editFullName').value,
+            email: document.getElementById('editEmail').value,
+            role: document.getElementById('editRole').value,
+            group_id: document.getElementById('editGroup').value || null
+        };
+
+        fetch(`/api/admin/user/${id}/update/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(data)
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                location.reload();
+            } else {
+                showToast(d.error, 'danger');
+            }
+        });
+    });
+
+    // Сброс пароля — модальное окно
+    let resetUserId = null;
+    document.querySelectorAll('.reset-password-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            resetUserId = this.dataset.userId;
+            document.getElementById('confirmResetMessage').textContent =
+                'Сбросить пароль на hash123 для пользователя?';
+            new bootstrap.Modal(document.getElementById('confirmResetModal')).show();
+        });
+    });
+
+    document.getElementById('confirmResetBtn').addEventListener('click', function() {
+        if (!resetUserId) return;
+        fetch(`/api/admin/user/${resetUserId}/reset-password/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        })
+        .then(r => r.json())
+        .then(d => {
+            bootstrap.Modal.getInstance(document.getElementById('confirmResetModal')).hide();
+            showToast(d.message || 'Пароль сброшен', 'success');
+            resetUserId = null;
+        });
+    });
+
+    // Удаление пользователя — модальное окно
+    let deleteUserId = null;
+    let deleteUserName = null;
+    document.querySelectorAll('.delete-user-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            deleteUserId = this.dataset.userId;
+            deleteUserName = this.dataset.userName;
+            document.getElementById('confirmDeleteMessage').textContent =
+                `Удалить пользователя "${deleteUserName}"? Это действие нельзя отменить.`;
+            new bootstrap.Modal(document.getElementById('confirmDeleteModal')).show();
+        });
+    });
+
+    document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+        if (!deleteUserId) return;
+        fetch(`/api/admin/user/${deleteUserId}/delete/`, {
+            method: 'DELETE',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) location.reload();
+        });
+    });
+
+    function showToast(message, type) {
+        const toast = document.createElement('div');
+        toast.className = `alert alert-${type} position-fixed top-0 end-0 m-3`;
+        toast.style.zIndex = '9999';
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

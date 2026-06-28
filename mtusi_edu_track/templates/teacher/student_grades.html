@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Оценки: {{ student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a href="{% url 'grades_journal' %}" class="btn btn-mtusi-outline btn-sm me-3">
+                <i class="fas fa-arrow-left me-1"></i>Назад к списку
+            </a>
+            <h3 class="d-inline mb-0" style="color: var(--mtusi-purple-dark);">
+                {{ student.full_name }}
+            </h3>
+            <span class="text-muted ms-2">{{ student.group.group_name }}</span>
+        </div>
+        <button class="btn btn-mtusi" id="saveAllGradesBtn">
+            <i class="fas fa-save me-2"></i>Сохранить все оценки
+        </button>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ trajectories|length }}</div>
+                <div class="stat-label">Дисциплин в траектории</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ completed_count|default:"0" }}</div>
+                <div class="stat-label">Завершено</div>
+            </div>
+        </div>
+    </div>
+
+    {% if trajectories %}
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Дисциплина</th>
+                            <th>Семестр</th>
+                            <th>Статус</th>
+                            <th>Оценка</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for traj in trajectories %}
+                        <tr>
+                            <td>
+                                <strong>{{ traj.discipline.title }}</strong>
+                                {% if traj.added_manually %}
+                                <span class="badge-mtusi ms-1">электив</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ traj.semester }}</td>
+                            <td>
+                                {% if traj.status == 'completed' %}
+                                <span class="badge badge-success">Завершено</span>
+                                {% elif traj.status == 'in_progress' %}
+                                <span class="badge badge-warning">В процессе</span>
+                                {% elif traj.status == 'failed' %}
+                                <span class="badge badge-danger">Не сдано</span>
+                                {% else %}
+                                <span class="badge-mtusi">Запланировано</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <input type="number"
+                                       class="form-control form-control-sm grade-input text-center"
+                                       style="width: 80px;"
+                                       min="0" max="100"
+                                       value="{% if traj.grade %}{{ traj.grade }}{% endif %}"
+                                       data-trajectory-id="{{ traj.trajectory_id }}"
+                                       placeholder="—">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-book mb-3" style="font-size: 3rem; color: var(--medium-gray);"></i>
+            <h5 class="text-muted">Студент ещё не добавил дисциплины в траекторию</h5>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Toast -->
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+    <div id="liveToast" class="toast" role="alert">
+        <div class="toast-header">
+            <i class="fas fa-info-circle me-2" style="color: var(--mtusi-purple);"></i>
+            <strong class="me-auto">Уведомление</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body" id="toastMessage"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Хранилище изменённых оценок
+    const changedGrades = {};
+
+    // При изменении оценки — запоминаем, но не сохраняем
+    document.querySelectorAll('.grade-input').forEach(input => {
+        input.addEventListener('change', function() {
+            const trajectoryId = this.dataset.trajectoryId;
+            const grade = this.value ? parseInt(this.value) : null;
+            changedGrades[trajectoryId] = grade;
+            this.style.background = '#fff3cd'; // Жёлтый — изменено, но не сохранено
+        });
+    });
+
+    // Сохранить все оценки разом
+    document.getElementById('saveAllGradesBtn').addEventListener('click', function() {
+        const btn = this;
+        const count = Object.keys(changedGrades).length;
+
+        if (count === 0) {
+            showToast('Нет изменений для сохранения', 'info');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Сохранение...';
+
+        // Сохраняем все оценки
+        const promises = [];
+        for (const [trajectoryId, grade] of Object.entries(changedGrades)) {
+            promises.push(
+                fetch('/api/grade/set/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        trajectory_id: parseInt(trajectoryId),
+                        grade: grade
+                    })
+                })
+            );
+        }
+
+        Promise.all(promises)
+            .then(() => {
+                // Все оценки сохранены — пересчитываем рейтинг один раз
+                return fetch('/api/rating/recalculate/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        student_id: {{ student.user_id }}
+                    })
+                });
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Все ячейки — зелёные
+                    document.querySelectorAll('.grade-input').forEach(input => {
+                        input.style.background = '#d4edda';
+                    });
+                    // Очищаем хранилище изменений
+                    for (const key in changedGrades) {
+                        delete changedGrades[key];
+                    }
+                    showToast(`Сохранено ${count} оценок. Рейтинг: ${data.new_rating}`, 'success');
+                } else {
+                    showToast(data.error || 'Ошибка пересчёта', 'danger');
+                }
+            })
+            .catch(() => showToast('Ошибка соединения', 'danger'))
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-save me-2"></i>Сохранить все оценки';
+            });
+    });
+
+    function showToast(message, type) {
+        const toastEl = document.getElementById('liveToast');
+        document.getElementById('toastMessage').textContent = message;
+        const toast = new bootstrap.Toast(toastEl, { delay: 2000 });
+        toast.show();
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

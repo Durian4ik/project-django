@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Журнал оценок{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="mb-0" style="color: var(--mtusi-purple-dark);">
+            <i class="fas fa-clipboard-list me-2"></i>Журнал оценок
+        </h3>
+    </div>
+
+    <!-- Выбор группы -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label">Выберите группу:</label>
+                    <select name="group_id" class="form-select" onchange="this.form.submit()">
+                        {% for g in groups %}
+                        <option value="{{ g.group_id }}" {% if selected_group and g.group_id == selected_group.group_id %}selected{% endif %}>
+                            {{ g.group_name }} — {{ g.faculty }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Список студентов -->
+    {% if students %}
+    <div class="row">
+        {% for student in students %}
+        <div class="col-xl-3 col-md-4 col-6 mb-3">
+            <a href="{% url 'student_grades' student.user_id %}" class="text-decoration-none">
+                <div class="card h-100 hover-shadow" style="transition: all 0.2s; cursor: pointer;">
+                    <div class="card-body text-center">
+                        <div class="avatar-circle mx-auto mb-3"
+                             style="width: 60px; height: 60px; font-size: 1.5rem; background: var(--mtusi-purple); display: flex; align-items: center; justify-content: center;">
+                            {{ student.full_name|slice:":1"|upper }}
+                        </div>
+                        <h6 class="card-title mb-1" style="color: var(--text-primary);">{{ student.full_name }}</h6>
+                        <div class="small text-muted">
+                            {{ student.completed_disciplines }} / {{ student.total_disciplines }} дисциплин
+                        </div>
+                        <div class="progress mt-2" style="height: 4px;">
+                            <div class="progress-bar bg-success" style="width: {% if student.total_disciplines > 0 %}{{ student.completed_disciplines|floatformat:0 }}{% else %}0{% endif %}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-users mb-3" style="font-size: 3rem; color: var(--medium-gray);"></i>
+            <h5 class="text-muted">Выберите группу для просмотра</h5>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .hover-shadow:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+</style>
+{% endblock %}

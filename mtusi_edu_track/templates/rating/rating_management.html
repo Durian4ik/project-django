@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Управление рейтингом{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <h3 class="mb-4" style="color: var(--mtusi-purple-dark);">
+        <i class="fas fa-sliders-h me-2"></i>Управление формулой рейтинга
+    </h3>
+
+    <div class="row">
+        <!-- Конструктор формулы -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-calculator me-2"></i>Настройка весов
+                </div>
+                <div class="card-body">
+                    <form id="ratingFormulaForm">
+                        {% csrf_token %}
+
+                        <div class="mb-4">
+                            <label class="form-label d-flex justify-content-between">
+                                <span>Академическая успеваемость (GPA)</span>
+                                <span id="academicWeightValue" class="fw-bold">{{ settings.academic_weight|floatformat:2 }}</span>
+                            </label>
+                            <input type="range" class="form-range" id="academicWeight"
+                                   min="0" max="100" step="1"
+                                   value="{{ settings.academic_weight|floatformat:0 }}">
+                            <div class="text-muted small">Оценки за дисциплины в траектории</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label d-flex justify-content-between">
+                                <span>Внеучебная активность</span>
+                                <span id="activityWeightValue" class="fw-bold">{{ settings.activity_weight|floatformat:2 }}</span>
+                            </label>
+                            <input type="range" class="form-range" id="activityWeight"
+                                   min="0" max="100" step="1"
+                                   value="{{ settings.activity_weight|floatformat:0 }}">
+                            <div class="text-muted small">Олимпиады, хакатоны, волонтерство</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label d-flex justify-content-between">
+                                <span>Скорость прохождения трека</span>
+                                <span id="speedWeightValue" class="fw-bold">{{ settings.speed_weight|floatformat:2 }}</span>
+                            </label>
+                            <input type="range" class="form-range" id="speedWeight"
+                                   min="0" max="100" step="1"
+                                   value="{{ settings.speed_weight|floatformat:0 }}">
+                            <div class="text-muted small">Закрытые модули онлайн-курсов</div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Сумма весов: <span id="totalWeight" class="fw-bold">100%</span>
+                        </div>
+
+                        <button type="submit" class="btn btn-mtusi w-100" id="saveWeightsBtn">
+                            <i class="fas fa-save me-2"></i>Сохранить и пересчитать рейтинги
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Предпросмотр изменений -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-eye me-2"></i>Предпросмотр топ-10
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Студент</th>
+                                    <th>Текущий</th>
+                                    <th>Новый</th>
+                                    <th>Δ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="previewTable">
+                                {% for student in top_students %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ student.full_name }}</td>
+                                    <td>{{ student.current_score|floatformat:1 }}</td>
+                                    <td id="newScore{{ student.user_id }}">—</td>
+                                    <td id="delta{{ student.user_id }}">—</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Слайдеры весов
+    const academicSlider = document.getElementById('academicWeight');
+    const activitySlider = document.getElementById('activityWeight');
+    const speedSlider = document.getElementById('speedWeight');
+
+    function updateWeights() {
+        const academic = parseInt(academicSlider.value);
+        const activity = parseInt(activitySlider.value);
+        const speed = 100 - academic - activity;
+
+        speedSlider.value = speed;
+
+        document.getElementById('academicWeightValue').textContent = (academic / 100).toFixed(2);
+        document.getElementById('activityWeightValue').textContent = (activity / 100).toFixed(2);
+        document.getElementById('speedWeightValue').textContent = (speed / 100).toFixed(2);
+
+        const total = academic + activity + speed;
+        const totalEl = document.getElementById('totalWeight');
+        totalEl.textContent = total + '%';
+        totalEl.className = total === 100 ? 'fw-bold text-success' : 'fw-bold text-danger';
+    }
+
+    academicSlider.addEventListener('input', updateWeights);
+    activitySlider.addEventListener('input', updateWeights);
+
+    // Сохранение формулы
+    document.getElementById('ratingFormulaForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const btn = document.getElementById('saveWeightsBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Сохранение...';
+        btn.disabled = true;
+
+        const academic = parseInt(academicSlider.value) / 100;
+        const activity = parseInt(activitySlider.value) / 100;
+        const speed = parseInt(speedSlider.value) / 100;
+
+        fetch('/api/rating/settings/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                academic_weight: academic,
+                activity_weight: activity,
+                speed_weight: speed
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Формула рейтинга обновлена!', 'success');
+                updatePreview(data.preview);
+            } else {
+                showToast(data.error || 'Ошибка сохранения', 'danger');
+            }
+        })
+        .catch(() => {
+            showToast('Ошибка соединения с сервером', 'danger');
+        })
+        .finally(() => {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        });
+    });
+
+    function updatePreview(previewData) {
+        if (!previewData) return;
+
+        const tbody = document.getElementById('previewTable');
+        if (!tbody) return;
+
+        let html = '';
+        previewData.forEach((student, index) => {
+            const deltaClass = student.delta >= 0 ? 'text-success' : 'text-danger';
+            const deltaSign = student.delta >= 0 ? '+' : '';
+            html += `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${student.full_name}</td>
+                    <td>${student.old_score.toFixed(1)}</td>
+                    <td id="newScore${student.user_id}">${student.new_score.toFixed(1)}</td>
+                    <td id="delta${student.user_id}" class="${deltaClass}">${deltaSign}${student.delta.toFixed(1)}</td>
+                </tr>
+            `;
+        });
+        tbody.innerHTML = html;
+    }
+
+    function showToast(message, type) {
+        const toast = document.createElement('div');
+        toast.className = `alert alert-${type} position-fixed top-0 end-0 m-3`;
+        toast.style.zIndex = '9999';
+        toast.style.transition = 'opacity 0.3s';
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

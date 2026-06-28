@@ -1,0 +1,317 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Моя траектория{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="mb-0" style="color: var(--mtusi-purple-dark);">
+            <i class="fas fa-route me-2"></i>Моя образовательная траектория
+        </h3>
+        <a href="{% url 'constructor' %}" class="btn btn-mtusi">
+            <i class="fas fa-plus me-2"></i>Добавить электив
+        </a>
+    </div>
+
+    <!-- Прогресс -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h6 class="mb-2">Общий прогресс по траектории</h6>
+                    <div class="progress" style="height: 12px;">
+                        <div class="progress-bar-mtusi" style="width: {{ progress_percent }}%"></div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <span style="font-size: 1.5rem; font-weight: 700; color: var(--mtusi-purple);">{{ progress_percent }}%</span>
+                    <div class="text-muted small">{{ completed_count }} из {{ total_count }} дисциплин</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Семестры -->
+    {% for semester_data in semesters %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-calendar-alt me-2" style="color: var(--mtusi-purple);"></i>
+                Семестр {{ semester_data.semester }}
+                <span class="badge-mtusi ms-2">{{ semester_data.disciplines|length }} дисциплин</span>
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%;">#</th>
+                            <th style="width: 30%;">Дисциплина</th>
+                            <th style="width: 10%;">Тип</th>
+                            <th style="width: 10%;">ЗЕТ</th>
+                            <th style="width: 15%;">Статус</th>
+                            <th style="width: 10%;">Оценка</th>
+                            <th style="width: 20%;">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in semester_data.disciplines %}
+                        <tr id="trajectory-row-{{ item.trajectory_id }}">
+                            <td>{{ forloop.counter }}</td>
+                            <td>
+                                <strong>{{ item.discipline.title }}</strong>
+                                {% if item.discipline.type == 'elective' and item.added_manually %}
+                                <span class="badge-mtusi ms-1">электив</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.discipline.type == 'mandatory' %}
+                                <span class="badge-mtusi">Обязательная</span>
+                                {% else %}
+                                <span class="badge badge-warning">По выбору</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.discipline.credits }}</td>
+                            <td>
+                                {% if item.status == 'completed' %}
+                                <span class="badge badge-success">✓ Завершено</span>
+                                {% elif item.status == 'in_progress' %}
+                                <span class="badge badge-warning">В процессе</span>
+                                {% elif item.status == 'failed' %}
+                                <span class="badge badge-danger">Не сдано</span>
+                                {% else %}
+                                <span class="badge-mtusi">Запланировано</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.grade %}
+                                <strong>{{ item.grade }}</strong>/100
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.discipline.type == 'elective' and item.added_manually %}
+                                <button class="btn btn-sm btn-outline-danger remove-discipline-btn"
+                                        data-trajectory-id="{{ item.trajectory_id }}"
+                                        data-discipline-name="{{ item.discipline.title }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                                <button class="btn btn-sm btn-mtusi-outline info-discipline-btn"
+                                        data-discipline-title="{{ item.discipline.title }}"
+                                        data-discipline-description="{{ item.discipline.description }}"
+                                        data-discipline-credits="{{ item.discipline.credits }}"
+                                        data-discipline-semester="{{ item.discipline.semester }}"
+                                        data-discipline-type="{{ item.discipline.get_type_display }}"
+                                        data-discipline-status="{{ item.get_status_display }}"
+                                        data-discipline-grade="{{ item.grade|default:'—' }}">
+                                    <i class="fas fa-info-circle"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-route mb-3" style="font-size: 3rem; color: var(--medium-gray);"></i>
+            <h5 class="text-muted">Ваша траектория пока пуста</h5>
+            <p class="text-muted">Добавьте дисциплины в конструкторе траектории</p>
+            <a href="{% url 'constructor' %}" class="btn btn-mtusi">
+                <i class="fas fa-plus me-2"></i>Перейти к конструктору
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Модальное окно: Информация о дисциплине -->
+<div class="modal fade" id="disciplineInfoModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #372579 0%, #2A1A5E 100%); color: white;">
+                <h5 class="modal-title"><i class="fas fa-book me-2"></i><span id="modal-discipline-title"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <table class="table table-borderless mb-0">
+                    <tr>
+                        <td class="text-muted" style="width: 40%;">Тип:</td>
+                        <td><strong id="modal-discipline-type"></strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Трудоёмкость:</td>
+                        <td><strong id="modal-discipline-credits"></strong> ЗЕТ</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Семестр:</td>
+                        <td><strong id="modal-discipline-semester"></strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Статус:</td>
+                        <td><strong id="modal-discipline-status"></strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Оценка:</td>
+                        <td><strong id="modal-discipline-grade"></strong></td>
+                    </tr>
+                </table>
+                <hr>
+                <h6>Описание:</h6>
+                <p id="modal-discipline-description" class="text-muted"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно: Подтверждение удаления -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: #E74C3C; color: white;">
+                <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-2"></i>Подтверждение удаления</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <i class="fas fa-trash mb-3" style="font-size: 3rem; color: #E74C3C;"></i>
+                <h5>Удалить дисциплину?</h5>
+                <p class="text-muted">Вы уверены, что хотите удалить <strong id="delete-discipline-name"></strong> из траектории?</p>
+                <small class="text-danger">Это действие нельзя отменить</small>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-danger" id="confirm-delete-btn">
+                    <i class="fas fa-trash me-1"></i>Удалить
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast-уведомление -->
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+    <div id="liveToast" class="toast" role="alert">
+        <div class="toast-header">
+            <i class="fas fa-info-circle me-2" style="color: var(--mtusi-purple);"></i>
+            <strong class="me-auto">Уведомление</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body" id="toastMessage"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let deleteTrajectoryId = null;
+
+    // Модалка с информацией о дисциплине
+    document.querySelectorAll('.info-discipline-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('modal-discipline-title').textContent = this.dataset.disciplineTitle;
+            document.getElementById('modal-discipline-type').textContent = this.dataset.disciplineType;
+            document.getElementById('modal-discipline-credits').textContent = this.dataset.disciplineCredits;
+            document.getElementById('modal-discipline-semester').textContent = this.dataset.disciplineSemester;
+            document.getElementById('modal-discipline-status').textContent = this.dataset.disciplineStatus;
+            document.getElementById('modal-discipline-grade').textContent = this.dataset.disciplineGrade;
+            document.getElementById('modal-discipline-description').textContent = this.dataset.disciplineDescription;
+
+            new bootstrap.Modal(document.getElementById('disciplineInfoModal')).show();
+        });
+    });
+
+    // Кнопка удаления — открывает модалку подтверждения
+    document.querySelectorAll('.remove-discipline-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            deleteTrajectoryId = this.dataset.trajectoryId;
+            document.getElementById('delete-discipline-name').textContent = this.dataset.disciplineName;
+            new bootstrap.Modal(document.getElementById('confirmDeleteModal')).show();
+        });
+    });
+
+    // Подтверждение удаления
+    document.getElementById('confirm-delete-btn').addEventListener('click', function() {
+        if (!deleteTrajectoryId) return;
+
+        const btn = this;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Удаление...';
+        btn.disabled = true;
+
+        fetch(`/api/trajectory/${deleteTrajectoryId}/remove/`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            // Закрываем модалку
+            bootstrap.Modal.getInstance(document.getElementById('confirmDeleteModal')).hide();
+
+            if (data.success) {
+                // Удаляем строку из таблицы
+                const row = document.getElementById(`trajectory-row-${deleteTrajectoryId}`);
+                if (row) {
+                    row.style.transition = 'opacity 0.3s';
+                    row.style.opacity = '0';
+                    setTimeout(() => row.remove(), 300);
+                }
+                showToast('Дисциплина удалена из траектории', 'success');
+
+                // Принудительно обновляем страницу
+                window.location.href = window.location.href;
+            } else {
+                showToast(data.error || 'Ошибка при удалении', 'danger');
+            }
+        })
+        .catch(error => {
+            bootstrap.Modal.getInstance(document.getElementById('confirmDeleteModal')).hide();
+            showToast('Ошибка соединения с сервером', 'danger');
+        })
+        .finally(() => {
+            btn.innerHTML = '<i class="fas fa-trash me-1"></i>Удалить';
+            btn.disabled = false;
+            deleteTrajectoryId = null;
+        });
+    });
+
+    // Toast уведомления
+    function showToast(message, type) {
+        const toastEl = document.getElementById('liveToast');
+        const toastBody = document.getElementById('toastMessage');
+
+        toastBody.textContent = message;
+        toastEl.classList.add(`border-${type}`);
+
+        const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+        toast.show();
+    }
+
+    // CSRF токен
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

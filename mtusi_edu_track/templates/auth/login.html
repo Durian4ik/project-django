@@ -1,0 +1,158 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>МТУСИ | Вход в систему</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+        }
+        .login-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            padding: 2.5rem;
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .login-logo {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin-bottom: 1rem;
+        }
+        .input-group-text {
+            background: #f8f9fa;
+            border-right: none;
+        }
+        .form-control {
+            border-left: none;
+        }
+        .form-control:focus {
+            border-color: #372579;
+            box-shadow: none;
+        }
+        .form-control:focus + .input-group-text {
+            border-color: #372579;
+        }
+        .test-accounts {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1.5rem;
+            font-size: 0.85rem;
+        }
+        .test-accounts code {
+            background: white;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+        .alert {
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5 col-lg-4">
+                <div class="login-card fade-in-up">
+                    <div class="login-header">
+                        <img src="https://static.rustore.ru/imgproxy/A1a6QYHVASBoWK0I2803g4hYOH8O5OdZ0QFzBrjAVK8/preset:vk_og_img/plain/https://static.rustore.ru/apk/2063573959/content/ICON/0939ecdb-49b6-48af-8413-e77c9fb76e3b.png@webp"
+                             class="login-logo" alt="МТУСИ">
+                        <h4 style="color: #372579; font-weight: 700;">МТУСИ</h4>
+                        <p class="text-muted mb-0">Образовательный трек</p>
+                        <small class="text-muted">Система управления траекториями и рейтингом</small>
+                    </div>
+
+                    {% if messages %}
+                    <div class="messages">
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show py-2" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" style="font-size: 0.7rem;"></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Email</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-envelope text-muted"></i></span>
+                                <input type="email" name="email" class="form-control" placeholder="student@mtusi.ru" required autofocus>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Пароль</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-lock text-muted"></i></span>
+                                <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn w-100 mb-3" style="background: linear-gradient(135deg, #372579 0%, #2A1A5E 100%); color: white; padding: 0.6rem; font-weight: 600; border-radius: 8px;">
+                            <i class="fas fa-sign-in-alt me-2"></i>Войти
+                        </button>
+                    </form>
+
+                    <div class="test-accounts">
+                        <div class="fw-semibold mb-2" style="color: #372579;">
+                            <i class="fas fa-users me-1"></i>Тестовые учётные записи
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <small class="text-muted">Студент:</small><br>
+                                <code>student1@mtuci.ru</code>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Пароль:</small><br>
+                                <code>hash123</code>
+                            </div>
+                            <div class="col-6 mt-1">
+                                <small class="text-muted">Преподаватель:</small><br>
+                                <code>teacher@mtuci.ru</code>
+                            </div>
+                            <div class="col-6 mt-1">
+                                <small class="text-muted">Админ:</small><br>
+                                <code>admin@mtusi.ru</code>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-3">
+                    <small class="text-muted">
+                        © 2026 МТУСИ. Все права защищены
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        setTimeout(() => {
+            document.querySelectorAll('.alert').forEach(alert => {
+                alert.style.transition = 'opacity 0.5s';
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 500);
+            });
+        }, 3000);
+    </script>
+</body>
+</html>

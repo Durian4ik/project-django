@@ -1,0 +1,157 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>МТУСИ Образовательный трек | {% block title %}Главная{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+
+    <!-- Кастомные стили -->
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4" style="background: #372579; position: sticky; top: 0; z-index: 100;">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="{% url 'dashboard' %}">
+                <img src="https://static.rustore.ru/imgproxy/A1a6QYHVASBoWK0I2803g4hYOH8O5OdZ0QFzBrjAVK8/preset:vk_og_img/plain/https://static.rustore.ru/apk/2063573959/content/ICON/0939ecdb-49b6-48af-8413-e77c9fb76e3b.png@webp"
+     style="width: 36px; height: 36px; object-fit: contain; margin-right: 8px;">
+                <div>
+                    <div style="font-size: 1rem; font-weight: 600;">МТУСИ</div>
+                    <div style="font-size: 0.75rem; opacity: 0.9;">Образовательный трек</div>
+                </div>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if user.role == 'student' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'my_trajectory' %}">
+                            <i class="fas fa-route me-1"></i>Моя траектория
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'my_rating' %}">
+                            <i class="fas fa-star me-1"></i>Мой рейтинг
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'my_badges' %}">
+                            <i class="fas fa-award me-1"></i>Бейджи
+                        </a>
+                    </li>
+                    {% elif user.role == 'teacher' or user.role == 'admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'teacher_dashboard' %}">
+                            <i class="fas fa-chart-line me-1"></i>Аналитика
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'grades_journal' %}">
+                            <i class="fas fa-clipboard-list me-1"></i>Оценки
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'rating_management' %}">
+                            <i class="fas fa-sliders-h me-1"></i>Рейтинг
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'content_management' %}">
+                            <i class="fas fa-cog me-1"></i>Контент
+                        </a>
+                    </li>
+                    {% if user.role == 'admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'admin_users' %}">
+                            <i class="fas fa-users-cog me-1"></i>Пользователи
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% endif %}
+                </ul>
+
+                <div class="navbar-nav ms-3">
+                    {% if user %}
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                            {% if user.avatar %}
+                            <img src="{{ user.avatar.url }}" class="rounded-circle me-2"
+                                 style="width: 35px; height: 35px; object-fit: cover; border: 2px solid rgba(255,255,255,0.3);">
+                            {% else %}
+                            <div class="avatar-circle me-2">
+                                {{ user.full_name|slice:":1"|upper }}
+                            </div>
+                            {% endif %}
+                            <span class="d-none d-lg-inline">{{ user.full_name }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <div class="dropdown-item-text">
+                                    <small class="text-muted">{{ user.get_role_display }}</small>
+                                    {% if user.group %}
+                                    <br><small class="text-muted">{{ user.group.group_name }}</small>
+                                    {% endif %}
+                                </div>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'profile' %}">
+                                <i class="fas fa-user me-2"></i>Профиль
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'logout' %}">
+                                <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                            </a></li>
+                        </ul>
+                    </div>
+                    {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-light btn-sm">Войти</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <main class="container mb-5">
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Подвал -->
+    <footer class="footer mt-auto py-3" style="background-color: #f8f9fa; border-top: 1px solid #e9ecef;">
+        <div class="container text-center">
+            <span class="text-muted" style="font-size: 0.875rem;">
+                © 2026 МТУСИ. Система управления образовательными траекториями и рейтингом студентов.
+            </span>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Кастомный JS -->
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Конструктор траектории{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="mb-0" style="color: var(--mtusi-purple-dark);">
+            <i class="fas fa-puzzle-piece me-2"></i>Конструктор образовательной траектории
+        </h3>
+    </div>
+
+    <div class="row">
+        <!-- Доступные элективы -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-list me-2"></i>Доступные элективные дисциплины</span>
+                    <div class="input-group" style="max-width: 300px;">
+                        <input type="text" class="form-control" id="searchDiscipline" placeholder="Поиск...">
+                        <button class="btn btn-mtusi" type="button">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row" id="electivesList">
+                        {% for elective in available_electives %}
+                        <div class="col-md-6 mb-3 discipline-card" data-semester="{{ elective.semester }}">
+                            <div class="card h-100 border-0 shadow-sm">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h6 class="card-title mb-0">{{ elective.title }}</h6>
+                                        <span class="badge-mtusi">{{ elective.credits }} ЗЕТ</span>
+                                    </div>
+                                    <p class="card-text small text-muted mb-3">{{ elective.description|truncatechars:100 }}</p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <small class="text-muted">
+                                            <i class="fas fa-calendar me-1"></i>Семестр {{ elective.semester }}
+                                        </small>
+                                        <button class="btn btn-sm btn-mtusi add-elective"
+                                                data-discipline-id="{{ elective.discipline_id }}"
+                                                data-semester="{{ elective.semester }}">
+                                            <i class="fas fa-plus me-1"></i>Добавить
+                                        </button>
+                                    </div>
+                                </div>
+                                {% if elective.prerequisites.exists %}
+                                <div class="card-footer bg-light">
+                                    <small class="text-muted">
+                                        <i class="fas fa-lock me-1"></i>
+                                        Требуется:
+                                        {% for prereq in elective.prerequisites.all %}
+                                        {{ prereq.required_discipline.title }}{% if not forloop.last %}, {% endif %}
+                                        {% endfor %}
+                                    </small>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted">Нет доступных элективов.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Сводка -->
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-clipboard-check me-2"></i>Сводка по семестрам
+                </div>
+                <div class="card-body" id="summaryPanel">
+                    {% for sem in semesters_summary %}
+                    <div class="mb-3">
+                        <h6>Семестр {{ sem.number }}</h6>
+                        <div class="progress mb-2" style="height: 6px;">
+                            <div class="progress-bar-mtusi" style="width: {{ sem.load_percent }}%"></div>
+                        </div>
+                        <small class="text-muted">{{ sem.current_credits }} / {{ sem.max_credits }} ЗЕТ</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-magic me-2"></i>Рекомендации AI
+                </div>
+                <div class="card-body">
+                    <div id="aiRecommendations">
+                        <p class="small text-muted">
+                            <i class="fas fa-robot me-1"></i>
+                            На основе ваших целей и карты компетенций, рекомендуем обратить внимание на курсы,
+                            которые закроют пробелы в навыках.
+                        </p>
+                        {% for rec in ai_recommendations %}
+                        <div class="mb-2 p-2 bg-light rounded">
+                            <strong>{{ rec.discipline.title }}</strong>
+                            <br>
+                            <small class="text-muted">{{ rec.reason }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/trajectory.js' %}"></script>
+{% endblock %}

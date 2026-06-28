@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мои бейджи{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <h3 class="mb-4" style="color: var(--mtusi-purple-dark);">
+        <i class="fas fa-award me-2"></i>Мои цифровые бейджи
+    </h3>
+
+    <div class="row">
+        {% for badge in badges %}
+        <div class="col-md-3 col-6 mb-4">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="badge-icon mx-auto mb-3" style="width: 80px; height: 80px;">
+                        <i class="fas fa-{{ badge.badge_icon }}" style="font-size: 2rem;"></i>
+                    </div>
+                    <h6 class="card-title">{{ badge.badge_name }}</h6>
+                    <p class="text-muted small mb-0">
+                        {{ badge.get_source_type_display }}
+                    </p>
+                    <small class="text-muted">
+                        {{ badge.awarded_at|date:"d.m.Y" }}
+                    </small>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-medal mb-3" style="font-size: 4rem; color: var(--medium-gray);"></i>
+                    <h5 class="text-muted">Пока нет бейджей</h5>
+                    <p class="text-muted">Завершайте курсы и участвуйте в активностях, чтобы получать бейджи!</p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

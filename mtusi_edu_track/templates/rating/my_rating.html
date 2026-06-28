@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мой рейтинг{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <h3 class="mb-4" style="color: var(--mtusi-purple-dark);">
+        <i class="fas fa-star me-2"></i>Мой рейтинг и прогресс
+    </h3>
+
+    <!-- Основной блок рейтинга -->
+    <div class="row mb-4">
+        <div class="col-lg-4">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Текущая позиция</p>
+                    <div class="rating-position">#{{ current_rating.position|default:"-" }}</div>
+                    <div class="rating-change-up">
+                        <i class="fas fa-arrow-up me-1"></i>+3 позиции за неделю
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="fas fa-chart-pie me-2"></i>Составляющие рейтинга
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <div class="mb-2">
+                                <span style="font-size: 1.8rem; font-weight: 700; color: var(--mtusi-purple);">
+                                    {{ current_rating.academic_component|default:"0.00" }}
+                                </span>
+                            </div>
+                            <p class="text-muted small">Академический балл ({{ rating_settings.academic_weight|floatformat:0 }}%)</p>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-2">
+                                <span style="font-size: 1.8rem; font-weight: 700; color: var(--mtusi-purple);">
+                                    {{ current_rating.activity_component|default:"0.00" }}
+                                </span>
+                            </div>
+                            <p class="text-muted small">Активность ({{ rating_settings.activity_weight|floatformat:0 }}%)</p>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-2">
+                                <span style="font-size: 1.8rem; font-weight: 700; color: var(--mtusi-purple);">
+                                    {{ current_rating.speed_component|default:"0.00" }}
+                                </span>
+                            </div>
+                            <p class="text-muted small">Скорость ({{ rating_settings.speed_weight|floatformat:0 }}%)</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="text-center">
+                        <span style="font-size: 2.5rem; font-weight: 700; color: var(--mtusi-purple-dark);">
+                            {{ current_rating.total_score|default:"0.00" }}
+                        </span>
+                        <p class="text-muted">Итоговый рейтинг</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- График динамики -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="fas fa-chart-line me-2"></i>Динамика изменения рейтинга
+        </div>
+        <div class="card-body">
+            <canvas id="ratingHistoryChart" height="100"></canvas>
+        </div>
+    </div>
+
+    <!-- История изменений -->
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-history me-2"></i>История пересчетов
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Академ.</th>
+                            <th>Активность</th>
+                            <th>Скорость</th>
+                            <th>Итого</th>
+                            <th>Позиция</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in rating_history_table %}
+                        <tr>
+                            <td>{{ log.calculated_at|date:"d.m.Y H:i" }}</td>
+                            <td>{{ log.academic_component }}</td>
+                            <td>{{ log.activity_component }}</td>
+                            <td>{{ log.speed_component }}</td>
+                            <td><strong>{{ log.total_score }}</strong></td>
+                            <td>
+                                {% if log.position %}
+                                <span class="badge-mtusi">#{{ log.position }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">История рейтинга пока пуста</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const historyData = {
+        labels: [{% for log in rating_history_chart %}'{{ log.calculated_at|date:"d.m H:i" }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Рейтинг',
+            data: [{% for log in rating_history_chart %}{{ log.total_score|stringformat:".2f"|safe }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+            borderColor: '#372579',
+            backgroundColor: 'rgba(55, 37, 121, 0.1)',
+            fill: true,
+            tension: 0.4,
+        }]
+    };
+
+    const ctx = document.getElementById('ratingHistoryChart');
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'line',
+            data: historyData,
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(0,0,0,0.05)' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

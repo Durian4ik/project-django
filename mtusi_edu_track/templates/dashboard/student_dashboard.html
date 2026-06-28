@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мой дашборд{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <!-- Приветствие -->
+    <div class="profile-header mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="mb-2">Привет, {{ user.full_name }}!</h2>
+                {% if user.group %}
+                <p class="mb-0 opacity-75">
+                    <i class="fas fa-users me-2"></i>{{ user.group.group_name }} | {{ user.group.faculty }}
+                </p>
+                {% endif %}
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <a href="{% url 'submit_achievement' %}" class="btn btn-light me-2">
+                    <i class="fas fa-medal me-2"></i>Подать достижение
+                </a>
+                <a href="{% url 'my_trajectory' %}" class="btn btn-light">
+                    <i class="fas fa-route me-2"></i>Моя траектория
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card position-relative">
+                <div class="stat-value">{{ current_rating.total_score|default:"0.00" }}</div>
+                <div class="stat-label">Текущий рейтинг</div>
+                <i class="fas fa-star stat-icon"></i>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card position-relative">
+                <div class="stat-value">#{{ current_rating.position|default:"-" }}</div>
+                <div class="stat-label">Место в рейтинге</div>
+                <i class="fas fa-trophy stat-icon"></i>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card position-relative">
+                {% with completed=trajectories|dictsort:"status" %}
+                <div class="stat-value">{{ completed_completed_count|default:"0" }}/{{ total_disciplines|default:"0" }}</div>
+                {% endwith %}
+                <div class="stat-label">Дисциплин завершено</div>
+                <i class="fas fa-book stat-icon"></i>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card position-relative">
+                <div class="stat-value">{{ badges_count|default:"0" }}</div>
+                <div class="stat-label">Получено бейджей</div>
+                <i class="fas fa-award stat-icon"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Карта компетенций (Радар) -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-chart-radar me-2" style="color: var(--mtusi-purple);"></i>Карта компетенций</span>
+                    <a href="{% url 'competency_details' %}" class="btn btn-sm btn-mtusi-outline">Детали</a>
+                </div>
+                <div class="card-body">
+                    <div class="radar-chart-container">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Динамика рейтинга -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="fas fa-chart-line me-2" style="color: var(--mtusi-purple);"></i>Динамика рейтинга
+                </div>
+                <div class="card-body">
+                    <canvas id="ratingChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Последние бейджи -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-medal me-2" style="color: var(--mtusi-purple);"></i>Последние достижения
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap">
+                        {% for badge in latest_badges %}
+                        <div class="badge-item">
+                            <div class="badge-icon">
+                                <i class="fas fa-{{ badge.badge_icon }}"></i>
+                            </div>
+                            <div class="badge-name">{{ badge.badge_name }}</div>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted mb-0">Пока нет бейджей. Начните обучение и участвуйте в активностях!</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/charts.js' %}"></script>
+<script>
+    // Данные для радара компетенций
+    const radarData = {
+        labels: [{% for comp in competencies %}'{{ comp.name }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Текущий уровень',
+            data: [{% for comp in competencies %}{{ comp.level|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+            backgroundColor: 'rgba(55, 37, 121, 0.1)',
+            borderColor: '#372579',
+            borderWidth: 2,
+            pointBackgroundColor: '#2A1A5E',
+            pointBorderColor: '#fff',
+            pointHoverRadius: 6,
+        }]
+    };
+
+    // Данные для графика рейтинга
+    const ratingData = {
+        labels: [{% for log in rating_history %}'{{ log.calculated_at|date:"d.m H:i" }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Рейтинг',
+            data: [{% for log in rating_history %}{{ log.total_score|stringformat:".2f"|safe }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+            borderColor: '#372579',
+            backgroundColor: 'rgba(55, 37, 121, 0.1)',
+            fill: true,
+            tension: 0.4,
+            borderWidth: 2,
+        }]
+    };
+
+    initCharts(radarData, ratingData);
+</script>
+{% endblock %}

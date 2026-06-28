@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Подать достижение{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="mb-0" style="color: var(--mtusi-purple-dark);">
+            <i class="fas fa-medal me-2"></i>Подать заявление на достижение
+        </h3>
+        <a href="{% url 'dashboard' %}" class="btn btn-mtusi-outline btn-sm">
+            <i class="fas fa-arrow-left me-1"></i>Назад
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label class="form-label">Название достижения</label>
+                            <input type="text" name="title" class="form-control"
+                                   placeholder="Например: Олимпиада по математике" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Описание</label>
+                            <textarea name="description" class="form-control" rows="4"
+                                      placeholder="Опишите ваше достижение: где участвовали, какое место заняли, что сделали..." required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Количество баллов (ориентировочно)</label>
+                            <select name="points" class="form-select" style="max-width: 200px;">
+                                <option value="5">5 баллов — небольшое достижение</option>
+                                <option value="10" selected>10 баллов — среднее достижение</option>
+                                <option value="15">15 баллов — значительное достижение</option>
+                                <option value="20">20 баллов — крупное достижение</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Прикрепить файл (грамота, сертификат, скриншот)</label>
+                            <input type="file" name="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+                            <small class="text-muted">Поддерживаются PDF, JPG, PNG. Максимум 5MB</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-mtusi">
+                            <i class="fas fa-paper-plane me-2"></i>Отправить на проверку
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-info-circle me-2"></i>Как это работает
+                </div>
+                <div class="card-body">
+                    <ol class="small text-muted mb-0">
+                        <li class="mb-2">Заполните форму с описанием достижения</li>
+                        <li class="mb-2">Прикрепите подтверждающий документ</li>
+                        <li class="mb-2">Преподаватель проверит ваше достижение</li>
+                        <li class="mb-2">После подтверждения вы получите баллы в рейтинг</li>
+                        <li>Также вам будет выдан цифровой бейдж!</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

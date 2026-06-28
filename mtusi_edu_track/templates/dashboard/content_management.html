@@ -1,0 +1,432 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Управление контентом{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <h3 class="mb-4" style="color: var(--mtusi-purple-dark);">
+        <i class="fas fa-cog me-2"></i>Управление образовательным контентом
+    </h3>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-book me-2"></i>Дисциплины</span>
+            <button class="btn btn-mtusi btn-sm" data-bs-toggle="modal" data-bs-target="#addDisciplineModal" id="openAddModalBtn">
+                <i class="fas fa-plus me-2"></i>Добавить дисциплину
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Название</th>
+                            <th>Тип</th>
+                            <th>Кредиты</th>
+                            <th>Семестр</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for discipline in disciplines %}
+                        <tr>
+                            <td>
+                                <strong>{{ discipline.title }}</strong>
+                                <br>
+                                <small class="text-muted">{{ discipline.description|truncatechars:80 }}</small>
+                            </td>
+                            <td>
+                                {% if discipline.type == 'mandatory' %}
+                                <span class="badge-mtusi">Обязательная</span>
+                                {% else %}
+                                <span class="badge badge-warning">По выбору</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ discipline.credits }} ЗЕТ</td>
+                            <td>{{ discipline.semester }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-mtusi-outline edit-discipline-btn"
+                                        data-discipline-id="{{ discipline.discipline_id }}"
+                                        data-title="{{ discipline.title }}"
+                                        data-description="{{ discipline.description }}"
+                                        data-credits="{{ discipline.credits }}"
+                                        data-type="{{ discipline.type }}"
+                                        data-semester="{{ discipline.semester }}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">
+                                Нет добавленных дисциплин
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно: Добавить дисциплину -->
+<div class="modal fade" id="addDisciplineModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #372579 0%, #2A1A5E 100%); color: white;">
+                <h5 class="modal-title"><i class="fas fa-plus-circle me-2"></i>Добавить дисциплину</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-8 mb-3">
+                        <label class="form-label">Название</label>
+                        <input type="text" class="form-control" id="addTitle" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Тип</label>
+                        <select class="form-select" id="addType">
+                            <option value="mandatory">Обязательная</option>
+                            <option value="elective">По выбору</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Описание</label>
+                    <textarea class="form-control" id="addDescription" rows="2" required></textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Трудоёмкость (ЗЕТ)</label>
+                        <input type="number" class="form-control" id="addCredits" min="1" max="10" value="4" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Семестр</label>
+                        <input type="number" class="form-control" id="addSemester" min="1" max="8" value="1" required>
+                    </div>
+                </div>
+
+                <!-- Развиваемые компетенции -->
+                <div class="mb-3">
+                    <label class="form-label">Развиваемые компетенции:</label>
+                    <div class="row" id="addCompetenciesList">
+                        {% for comp in competencies %}
+                        <div class="col-md-6 mb-2">
+                            <div class="form-check">
+                                <input class="form-check-input comp-checkbox" type="checkbox"
+                                       value="{{ comp.competency_id }}" id="addComp{{ comp.competency_id }}">
+                                <label class="form-check-label" for="addComp{{ comp.competency_id }}">
+                                    {{ comp.code }} — {{ comp.name }}
+                                </label>
+                                <select class="form-select form-select-sm mt-1 comp-weight"
+                                        id="addWeight{{ comp.competency_id }}" disabled>
+                                    <option value="0.3">Вес: 0.3</option>
+                                    <option value="0.5">Вес: 0.5</option>
+                                    <option value="0.7" selected>Вес: 0.7</option>
+                                    <option value="0.9">Вес: 0.9</option>
+                                </select>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-mtusi" id="saveDisciplineBtn">
+                    <i class="fas fa-save me-1"></i>Сохранить
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно: Редактировать дисциплину -->
+<div class="modal fade" id="editDisciplineModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #372579 0%, #2A1A5E 100%); color: white;">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Редактировать дисциплину</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editDisciplineId">
+                <div class="row">
+                    <div class="col-md-8 mb-3">
+                        <label class="form-label">Название</label>
+                        <input type="text" class="form-control" id="editTitle" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Тип</label>
+                        <select class="form-select" id="editType">
+                            <option value="mandatory">Обязательная</option>
+                            <option value="elective">По выбору</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Описание</label>
+                    <textarea class="form-control" id="editDescription" rows="2" required></textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Трудоёмкость (ЗЕТ)</label>
+                        <input type="number" class="form-control" id="editCredits" min="1" max="10" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Семестр</label>
+                        <input type="number" class="form-control" id="editSemester" min="1" max="8" required>
+                    </div>
+                </div>
+
+                <!-- Развиваемые компетенции -->
+                <div class="mb-3">
+                    <label class="form-label">Развиваемые компетенции:</label>
+                    <div class="row" id="editCompetenciesList">
+                        {% for comp in competencies %}
+                        <div class="col-md-6 mb-2">
+                            <div class="form-check">
+                                <input class="form-check-input edit-comp-checkbox" type="checkbox"
+                                       value="{{ comp.competency_id }}" id="editComp{{ comp.competency_id }}">
+                                <label class="form-check-label" for="editComp{{ comp.competency_id }}">
+                                    {{ comp.code }} — {{ comp.name }}
+                                </label>
+                                <select class="form-select form-select-sm mt-1 edit-comp-weight"
+                                        id="editWeight{{ comp.competency_id }}" disabled>
+                                    <option value="0.3">Вес: 0.3</option>
+                                    <option value="0.5">Вес: 0.5</option>
+                                    <option value="0.7" selected>Вес: 0.7</option>
+                                    <option value="0.9">Вес: 0.9</option>
+                                </select>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-mtusi" id="updateDisciplineBtn">
+                    <i class="fas fa-save me-1"></i>Обновить
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+    <div id="liveToast" class="toast" role="alert">
+        <div class="toast-header">
+            <i class="fas fa-info-circle me-2" style="color: var(--mtusi-purple);"></i>
+            <strong class="me-auto">Уведомление</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body" id="toastMessage"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // === СБРОС ФОРМЫ ПРИ ОТКРЫТИИ МОДАЛКИ ДОБАВЛЕНИЯ ===
+    document.getElementById('openAddModalBtn').addEventListener('click', function() {
+        document.getElementById('addTitle').value = '';
+        document.getElementById('addDescription').value = '';
+        document.getElementById('addCredits').value = '4';
+        document.getElementById('addSemester').value = '1';
+        document.getElementById('addType').value = 'mandatory';
+
+        document.querySelectorAll('.comp-checkbox').forEach(cb => {
+            cb.checked = false;
+            document.getElementById('addWeight' + cb.value).disabled = true;
+        });
+    });
+
+    document.querySelectorAll('.comp-checkbox').forEach(cb => {
+        cb.addEventListener('change', function() {
+            const weightSelect = document.getElementById('addWeight' + this.value);
+            weightSelect.disabled = !this.checked;
+        });
+    });
+
+    document.querySelectorAll('.edit-comp-checkbox').forEach(cb => {
+        cb.addEventListener('change', function() {
+            const weightSelect = document.getElementById('editWeight' + this.value);
+            weightSelect.disabled = !this.checked;
+        });
+    });
+
+    document.getElementById('saveDisciplineBtn').addEventListener('click', function() {
+        const title = document.getElementById('addTitle').value.trim();
+        const type = document.getElementById('addType').value;
+        const description = document.getElementById('addDescription').value.trim();
+        const credits = document.getElementById('addCredits').value;
+        const semester = document.getElementById('addSemester').value;
+
+        const competencies = [];
+        document.querySelectorAll('.comp-checkbox:checked').forEach(cb => {
+            const weightSelect = document.getElementById('addWeight' + cb.value);
+            if (weightSelect) {
+                competencies.push({
+                    competency_id: parseInt(cb.value),
+                    weight: parseFloat(weightSelect.value)
+                });
+            }
+        });
+
+        if (!title || !description) {
+            showToast('Заполните все поля', 'warning');
+            return;
+        }
+
+        const btn = this;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Сохранение...';
+
+        fetch('/api/discipline/add/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                title: title,
+                type: type,
+                description: description,
+                credits: parseInt(credits),
+                semester: parseInt(semester),
+                competencies: competencies
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Дисциплина добавлена!', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showToast(data.error || 'Ошибка', 'danger');
+            }
+        })
+        .catch(() => showToast('Ошибка соединения', 'danger'))
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-save me-1"></i>Сохранить';
+        });
+    });
+
+    document.querySelectorAll('.edit-discipline-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const disciplineId = this.dataset.disciplineId;
+            document.getElementById('editDisciplineId').value = disciplineId;
+            document.getElementById('editTitle').value = this.dataset.title;
+            document.getElementById('editType').value = this.dataset.type;
+            document.getElementById('editDescription').value = this.dataset.description;
+            document.getElementById('editCredits').value = this.dataset.credits;
+            document.getElementById('editSemester').value = this.dataset.semester;
+
+            document.querySelectorAll('.edit-comp-checkbox').forEach(cb => {
+                cb.checked = false;
+                document.getElementById('editWeight' + cb.value).disabled = true;
+            });
+
+            fetch(`/api/discipline/${disciplineId}/competencies/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.competencies) {
+                        data.competencies.forEach(comp => {
+                            const cb = document.getElementById('editComp' + comp.competency_id);
+                            const weightSelect = document.getElementById('editWeight' + comp.competency_id);
+                            if (cb) {
+                                cb.checked = true;
+                                weightSelect.disabled = false;
+                                weightSelect.value = comp.weight;
+                            }
+                        });
+                    }
+                });
+
+            new bootstrap.Modal(document.getElementById('editDisciplineModal')).show();
+        });
+    });
+
+    document.getElementById('updateDisciplineBtn').addEventListener('click', function() {
+        const id = document.getElementById('editDisciplineId').value;
+        const title = document.getElementById('editTitle').value.trim();
+        const type = document.getElementById('editType').value;
+        const description = document.getElementById('editDescription').value.trim();
+        const credits = document.getElementById('editCredits').value;
+        const semester = document.getElementById('editSemester').value;
+
+        const competencies = [];
+        document.querySelectorAll('.edit-comp-checkbox:checked').forEach(cb => {
+            const weightSelect = document.getElementById('editWeight' + cb.value);
+            if (weightSelect) {
+                competencies.push({
+                    competency_id: parseInt(cb.value),
+                    weight: parseFloat(weightSelect.value)
+                });
+            }
+        });
+
+        const btn = this;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Обновление...';
+
+        fetch(`/api/discipline/${id}/update/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                title: title,
+                type: type,
+                description: description,
+                credits: parseInt(credits),
+                semester: parseInt(semester),
+                competencies: competencies
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Дисциплина обновлена!', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showToast(data.error || 'Ошибка', 'danger');
+            }
+        })
+        .catch(() => showToast('Ошибка соединения', 'danger'))
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-save me-1"></i>Обновить';
+        });
+    });
+
+    function showToast(message, type) {
+        const toastEl = document.getElementById('liveToast');
+        document.getElementById('toastMessage').textContent = message;
+        const toast = new bootstrap.Toast(toastEl, { delay: 2000 });
+        toast.show();
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

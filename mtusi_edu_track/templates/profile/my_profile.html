@@ -1,0 +1,384 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мой профиль{% endblock %}
+
+{% block content %}
+<div class="fade-in-up">
+    <!-- Шапка профиля -->
+    <div class="profile-header mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-2 text-center mb-3 mb-md-0">
+                <div class="position-relative d-inline-block" id="avatarContainer">
+                    {% if user.avatar %}
+                    <img src="{{ user.avatar.url }}" class="rounded-circle" id="avatarPreview"
+                         style="width: 120px; height: 120px; object-fit: cover; border: 4px solid rgba(255,255,255,0.3);">
+                    <div class="avatar-circle d-none" id="avatarPlaceholder"
+                         style="width: 120px; height: 120px; font-size: 3rem; background: rgba(255,255,255,0.2); border: 4px solid rgba(255,255,255,0.3);">
+                    </div>
+                    {% else %}
+                    <div class="avatar-circle" id="avatarPlaceholder"
+                         style="width: 120px; height: 120px; font-size: 3rem; background: rgba(255,255,255,0.2); border: 4px solid rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center;">
+                        {{ user.full_name|slice:":1"|upper }}
+                    </div>
+                    <img src="" class="rounded-circle d-none" id="avatarPreview"
+                         style="width: 120px; height: 120px; object-fit: cover; border: 4px solid rgba(255,255,255,0.3);">
+                    {% endif %}
+                    <label for="avatarInput" class="position-absolute bottom-0 end-0 bg-white rounded-circle p-1 shadow-sm"
+                           style="cursor: pointer; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; transition: transform 0.2s;"
+                           title="Сменить фото">
+                        <i class="fas fa-camera" style="color: var(--mtusi-purple); font-size: 0.9rem;"></i>
+                    </label>
+                    <input type="file" id="avatarInput" class="d-none" accept="image/*">
+                </div>
+            </div>
+            <div class="col-md-6 mb-3 mb-md-0">
+                <h2 class="mb-1">{{ user.full_name }}</h2>
+                <p class="mb-1 opacity-75">
+                    <i class="fas fa-envelope me-2"></i>{{ user.email }}
+                </p>
+                <p class="mb-0 opacity-75">
+                    <i class="fas fa-user-tag me-2"></i>{{ user.get_role_display }}
+                    {% if user.group %}
+                    <span class="mx-2">|</span>
+                    <i class="fas fa-users me-2"></i>{{ user.group.group_name }} — {{ user.group.faculty }}
+                    {% endif %}
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <div class="text-white-50 small mb-1">
+                    <i class="fas fa-calendar me-1"></i>В системе с {{ user.created_at|date:"d.m.Y" }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Левая колонка: информация -->
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-id-card me-2"></i>Учётные данные
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="text-muted small">ФИО</label>
+                        <div class="form-control bg-light" style="border: none;">{{ user.full_name }}</div>
+                        <small class="text-muted">Только для чтения</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Email</label>
+                        <div class="form-control bg-light" style="border: none;">{{ user.email }}</div>
+                        <small class="text-muted">Только для чтения</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Роль</label>
+                        <div class="form-control bg-light" style="border: none;">{{ user.get_role_display }}</div>
+                    </div>
+                    {% if user.group %}
+                    <div class="mb-3">
+                        <label class="text-muted small">Группа</label>
+                        <div class="form-control bg-light" style="border: none;">{{ user.group.group_name }} — {{ user.group.faculty }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Статистика -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <i class="fas fa-chart-bar me-2"></i>Статистика
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Дисциплин в траектории:</span>
+                        <strong>{{ trajectories_count|default:"0" }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Завершено:</span>
+                        <strong class="text-success">{{ completed_count|default:"0" }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Бейджей:</span>
+                        <strong>{{ badges_count|default:"0" }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Целей:</span>
+                        <strong>{{ goals|length }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Правая колонка: цели -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-bullseye me-2"></i>Мои цели</span>
+                    <button class="btn btn-mtusi btn-sm" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+                        <i class="fas fa-plus me-1"></i>Добавить цель
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="goalsList">
+                        {% for goal in goals %}
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-3 bg-light rounded goal-item"
+                             id="goal-{{ goal.goal_id }}">
+                            <div>
+                                <i class="fas fa-flag-checkered me-2" style="color: var(--mtusi-purple);"></i>
+                                {{ goal.goal_text }}
+                            </div>
+                            <button class="btn btn-sm btn-outline-danger delete-goal-btn"
+                                    data-goal-id="{{ goal.goal_id }}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        {% empty %}
+                        <div id="noGoalsMessage" class="text-center py-4">
+                            <i class="fas fa-lightbulb mb-3" style="font-size: 2rem; color: var(--medium-gray);"></i>
+                            <p class="text-muted">Цели пока не указаны</p>
+                            <p class="text-muted small">Добавьте цели, чтобы получать персонализированные рекомендации</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно: Добавление цели -->
+<div class="modal fade" id="addGoalModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #372579 0%, #2A1A5E 100%); color: white;">
+                <h5 class="modal-title"><i class="fas fa-plus-circle me-2"></i>Новая цель</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Выберите из предустановленных:</label>
+                    <select class="form-select mb-2" id="presetGoal">
+                        <option value="">— Выберите цель —</option>
+                        <option value="Хочу стать backend-разработчиком на Python">Backend-разработчик на Python</option>
+                        <option value="Интересуюсь data science и машинным обучением">Data Science и ML</option>
+                        <option value="Цель — красный диплом">Красный диплом</option>
+                        <option value="Хочу разрабатывать мобильные приложения">Мобильная разработка</option>
+                        <option value="Интересна кибербезопасность">Кибербезопасность</option>
+                        <option value="Хочу работать в DevOps">DevOps</option>
+                        <option value="Интересуюсь веб-разработкой">Веб-разработка</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Или напишите свою:</label>
+                    <textarea class="form-control" id="customGoal" rows="3"
+                              placeholder="Например: Хочу изучить Docker и Kubernetes..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-mtusi" id="saveGoalBtn">
+                    <i class="fas fa-save me-1"></i>Сохранить
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+    <div id="liveToast" class="toast" role="alert">
+        <div class="toast-header">
+            <i class="fas fa-info-circle me-2" style="color: var(--mtusi-purple);"></i>
+            <strong class="me-auto">Уведомление</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body" id="toastMessage"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Счётчики для статистики
+    function updateStats() {
+        const goalsCount = document.querySelectorAll('.goal-item').length;
+        const goalsStat = document.querySelector('.card-body .d-flex.justify-content-between:last-child strong');
+        if (goalsStat) {
+            goalsStat.textContent = goalsCount;
+        }
+    }
+
+    // Загрузка аватарки
+    document.getElementById('avatarInput').addEventListener('change', function() {
+        const file = this.files[0];
+        if (!file) return;
+
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('Файл слишком большой (макс. 5MB)', 'danger');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('avatar', file);
+
+        fetch('/api/profile/update/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const placeholder = document.getElementById('avatarPlaceholder');
+                const preview = document.getElementById('avatarPreview');
+
+                if (data.avatar_url) {
+                    preview.src = data.avatar_url;
+                    preview.classList.remove('d-none');
+                    if (placeholder) placeholder.classList.add('d-none');
+                }
+                showToast('Фото обновлено!', 'success');
+            } else {
+                showToast(data.error || 'Ошибка загрузки', 'danger');
+            }
+        })
+        .catch(() => showToast('Ошибка соединения', 'danger'));
+    });
+
+    // Сохранение цели
+    document.getElementById('saveGoalBtn').addEventListener('click', function() {
+        const preset = document.getElementById('presetGoal').value;
+        const custom = document.getElementById('customGoal').value.trim();
+        const goalText = custom || preset;
+
+        if (!goalText) {
+            showToast('Выберите или напишите цель', 'warning');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('goal_text', goalText);
+
+        fetch('/api/profile/goals/add/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('addGoalModal')).hide();
+
+                const goalsList = document.getElementById('goalsList');
+                const noGoals = document.getElementById('noGoalsMessage');
+                if (noGoals) noGoals.remove();
+
+                const goalHtml = `
+                    <div class="d-flex justify-content-between align-items-center mb-2 p-3 bg-light rounded goal-item"
+                         id="goal-${data.goal_id}">
+                        <div>
+                            <i class="fas fa-flag-checkered me-2" style="color: var(--mtusi-purple);"></i>
+                            ${data.goal_text}
+                        </div>
+                        <button class="btn btn-sm btn-outline-danger delete-goal-btn"
+                                data-goal-id="${data.goal_id}">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+                goalsList.insertAdjacentHTML('beforeend', goalHtml);
+
+                document.getElementById('presetGoal').value = '';
+                document.getElementById('customGoal').value = '';
+
+                updateStats();
+                showToast('Цель добавлена!', 'success');
+                bindDeleteButtons();
+            } else {
+                showToast(data.error || 'Ошибка', 'danger');
+            }
+        });
+    });
+
+    // Удаление цели — мгновенно, без confirm
+    function bindDeleteButtons() {
+        document.querySelectorAll('.delete-goal-btn').forEach(btn => {
+            btn.onclick = function() {
+                const goalId = this.dataset.goalId;
+                const goalEl = document.getElementById(`goal-${goalId}`);
+
+                // Сразу удаляем визуально
+                if (goalEl) {
+                    goalEl.style.transition = 'opacity 0.2s';
+                    goalEl.style.opacity = '0';
+                    setTimeout(() => {
+                        goalEl.remove();
+                        updateStats();
+
+                        if (document.querySelectorAll('.goal-item').length === 0) {
+                            document.getElementById('goalsList').innerHTML = `
+                                <div id="noGoalsMessage" class="text-center py-4">
+                                    <i class="fas fa-lightbulb mb-3" style="font-size: 2rem; color: var(--medium-gray);"></i>
+                                    <p class="text-muted">Цели пока не указаны</p>
+                                    <p class="text-muted small">Добавьте цели, чтобы получать персонализированные рекомендации</p>
+                                </div>
+                            `;
+                            updateStats();
+                        }
+                    }, 200);
+                }
+
+                // Отправляем запрос на сервер
+                fetch(`/api/profile/goals/${goalId}/delete/`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast('Цель удалена', 'info');
+                    }
+                });
+            };
+        });
+    }
+
+    bindDeleteButtons();
+
+    document.getElementById('presetGoal').addEventListener('change', function() {
+        if (this.value) {
+            document.getElementById('customGoal').value = this.value;
+        }
+    });
+
+    function showToast(message, type) {
+        const toastEl = document.getElementById('liveToast');
+        document.getElementById('toastMessage').textContent = message;
+        const toast = new bootstrap.Toast(toastEl, { delay: 2000 });
+        toast.show();
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}
